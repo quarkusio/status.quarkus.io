@@ -1,6 +1,11 @@
 package io.quarkus.status.github;
 
 import java.io.IOException;
+import java.io.StringReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -8,19 +13,24 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
+import jakarta.json.JsonReader;
 import jakarta.json.JsonValue;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -32,6 +42,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
 import io.quarkus.status.model.Label;
+import io.quarkus.status.model.PullRequest;
 import io.quarkus.status.model.StatsEntry;
 import io.quarkus.status.model.StatusLine.BuildStatus;
 import io.smallrye.graphql.client.GraphQLClient;
@@ -48,6 +59,9 @@ public class GitHubService {
     private static final String END_OF_MARKER = "-->";
     private static final Pattern STATUS_PATTERN = Pattern.compile(STATUS_MARKER + "\r?\n(.*?)\r?\n" + END_OF_MARKER,
             Pattern.DOTALL);
+    private static final int MAX_WALKED_COMMITS = 200;
+    // each level adds 2 to the query depth and GitHub caps it at 25
+    private static final int FIRST_PARENT_CHAIN_DEPTH = 10;
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper(new YAMLFactory());
 
     static {
@@ -59,6 +73,11 @@ public class GitHubService {
     @Inject
     @GraphQLClient("github")
     DynamicGraphQLClient graphQLClient;
+
+    @ConfigProperty(name = "status.token")
+    String token;
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
 
     Jsonb jsonb;
 
@@ -184,6 +203,77 @@ public class GitHubService {
         return issues;
     }
 
+    /**
+     * Finds the pull requests merged between base (excluded) and head (included).
+     * <p>
+     * We walk back the first-parent chain from head to base, so that we only visit the commits that landed on the
+     * branch (merge commits, squashed or rebased commits) and not the individual commits of each pull request.
+     *
+     * @return the merged pull requests, most recent first, or empty if they can't be listed: base is not an ancestor
+     *         of head (e.g. the last success was on another branch) or too many commits landed in between
+     */
+    public Optional<List<PullRequest>> findMergedPullRequests(String owner, String repository, String baseSha,
+            String headSha) throws Exception {
+        if (!"ahead".equals(compareStatus(owner, repository, baseSha, headSha))) {
+            return Optional.empty();
+        }
+
+        Map<Integer, PullRequest> pullRequests = new LinkedHashMap<>();
+        String currentSha = headSha;
+        int walked = 0;
+        while (true) {
+            Response response = graphQLClient
+                    .executeSync(
+                            Templates.findFirstParentChain(owner, repository, currentSha, FIRST_PARENT_CHAIN_DEPTH).render());
+            handleErrors(response);
+
+            JsonObject commit = response.getData().getJsonObject("repository").getJsonObject("object");
+            // the deepest commit of the chain has no parents field: the next query starts from it
+            while (commit.containsKey("parents")) {
+                if (commit.getString("oid").equals(baseSha)) {
+                    return Optional.of(List.copyOf(pullRequests.values()));
+                }
+                if (walked++ == MAX_WALKED_COMMITS) {
+                    return Optional.empty();
+                }
+                for (JsonValue node : commit.getJsonObject("associatedPullRequests").getJsonArray("nodes")) {
+                    JsonObject pullRequest = node.asJsonObject();
+                    if (pullRequest.getBoolean("merged")) {
+                        pullRequests.putIfAbsent(pullRequest.getInt("number"), new PullRequest(pullRequest.getInt("number"),
+                                pullRequest.getString("title"), pullRequest.getString("url")));
+                    }
+                }
+                JsonArray parents = commit.getJsonObject("parents").getJsonArray("nodes");
+                if (parents.isEmpty()) {
+                    return Optional.empty();
+                }
+                commit = parents.getJsonObject(0);
+            }
+            currentSha = commit.getString("oid");
+        }
+    }
+
+    /**
+     * The GraphQL API can't compare two commits so we use the REST API.
+     *
+     * @return ahead if base is an ancestor of head
+     */
+    private String compareStatus(String owner, String repository, String baseSha, String headSha) throws Exception {
+        HttpResponse<String> response = httpClient.send(HttpRequest
+                .newBuilder(URI.create("https://api.github.com/repos/" + owner + "/" + repository + "/compare/" + baseSha
+                        + "..." + headSha + "?per_page=1"))
+                .header("Authorization", "Bearer " + token)
+                .header("Accept", "application/vnd.github+json")
+                .build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            // e.g. 404 when one of the commits doesn't exist anymore
+            return null;
+        }
+        try (JsonReader reader = Json.createReader(new StringReader(response.body()))) {
+            return reader.readObject().getString("status", null);
+        }
+    }
+
     private Issue extractIssue(JsonObject issueJson) {
         String body = issueJson.getString("body");
         BuildStatus buildStatus = extractBuildStatus(body);
@@ -259,6 +349,11 @@ public class GitHubService {
          * Returns the labels stats for given repository and main label
          */
         public static native TemplateInstance labelsStats(String owner, String repo, String label, int count, String cursor);
+
+        /**
+         * Returns head and its first parents, nested, with their associated pull requests
+         */
+        public static native TemplateInstance findFirstParentChain(String owner, String repo, String head, int depth);
     }
 
     private static BuildStatus extractBuildStatus(String body) {

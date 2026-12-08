@@ -43,6 +43,24 @@
 								{line.failureMessage.message.raw}
 							{/if}
 							</div>
+                            {#if line.suspectPullRequests}
+                            <div class="ui piled segment failure-message">
+                                <strong>Pull requests merged between the last success and the first failure:</strong>
+                                {#for suspects in line.suspectPullRequests}
+                                <details{#if suspects.pullRequests.size <= 5} open{/if}>
+                                    <summary>
+                                        {suspects.label} (<code>{suspects.repository}</code>{#if suspects.compareUrl}, <a href="{suspects.compareUrl}" target="_blank">full diff</a>{/if}):
+                                        {#if suspects.unlistedReason}{suspects.unlistedReason}{#else if suspects.pullRequests}{suspects.pullRequests.size} pull request{#if suspects.pullRequests.size != 1}s{/if}{#else}no pull requests found{/if}
+                                    </summary>
+                                    <ul>
+                                        {#for pullRequest in suspects.pullRequests}
+                                        <li><a href="{pullRequest.url}" target="_blank">#{pullRequest.number}</a> - {pullRequest.title}</li>
+                                        {/for}
+                                    </ul>
+                                </details>
+                                {/for}
+                            </div>
+                            {/if}
                             {#if line.buildStatus}
                             <div class="ui piled segment failure-message">
                             <details>
@@ -66,40 +84,38 @@
                                         {#if line.buildStatus.quarkusSha}
                                         <tr>
                                             <td>Quarkus</td>
+                                            {#if line.buildStatus.quarkusUnchanged}
+                                            <td colspan="2"><a href="https://github.com/quarkusio/quarkus/tree/{line.buildStatus.lastSuccess.quarkusSha}"><code>{line.buildStatus.lastSuccess.quarkusSha}</code></a></td>
+                                            <td>-</td>
+                                            {#else}
                                             {#if line.buildStatus.lastSuccess && line.buildStatus.lastSuccess.date}
-                                            <td class="left green marked"><a href="https://github.com/quarkusio/quarkus/tree/{line.buildStatus.lastSuccess.quarkusSha}"><code>{line.buildStatus.lastSuccess.quarkusSha}</code></a></td>
+                                            <td class="left green marked">{#if line.buildStatus.lastSuccess.quarkusSha}<a href="https://github.com/quarkusio/quarkus/tree/{line.buildStatus.lastSuccess.quarkusSha}"><code>{line.buildStatus.lastSuccess.quarkusSha}</code></a>{#else}unknown{/if}</td>
                                             {/if}
                                             {#if line.buildStatus.firstFailure && line.buildStatus.firstFailure.date}
-                                            <td class="left red marked"><a href="https://github.com/quarkusio/quarkus/tree/{line.buildStatus.firstFailure.quarkusSha}"><code>{line.buildStatus.firstFailure.quarkusSha}</code></a></td>
+                                            <td class="left red marked">{#if line.buildStatus.firstFailure.quarkusSha}<a href="https://github.com/quarkusio/quarkus/tree/{line.buildStatus.firstFailure.quarkusSha}"><code>{line.buildStatus.firstFailure.quarkusSha}</code></a>{#else}unknown{/if}</td>
                                             {/if}
                                             {#if line.buildStatus.lastSuccess && line.buildStatus.lastSuccess.date && line.buildStatus.firstFailure && line.buildStatus.firstFailure.date}
-                                            <td>
-                                                {#if line.buildStatus.lastSuccess.quarkusSha != line.buildStatus.firstFailure.quarkusSha}
-                                                <a href="https://github.com/quarkusio/quarkus/compare/{line.buildStatus.lastSuccess.quarkusSha}...{line.buildStatus.firstFailure.quarkusSha}">Compare</a>
-                                                {#else}
-                                                &nbsp;
-                                                {/if}
-                                            </td>
+                                            <td>{#if line.buildStatus.lastSuccess.quarkusSha && line.buildStatus.firstFailure.quarkusSha}<a href="https://github.com/quarkusio/quarkus/compare/{line.buildStatus.lastSuccess.quarkusSha}...{line.buildStatus.firstFailure.quarkusSha}">Compare</a>{/if}</td>
+                                            {/if}
                                             {/if}
                                         </tr>
                                         {/if}
                                         {#if line.buildStatus.projectSha}
                                         <tr>
                                             <td>Project</td>
+                                            {#if line.buildStatus.projectUnchanged}
+                                            <td colspan="2"><a href="https://github.com/{line.buildStatus.repository}/tree/{line.buildStatus.lastSuccess.projectSha}"><code>{line.buildStatus.lastSuccess.projectSha}</code></a></td>
+                                            <td>-</td>
+                                            {#else}
                                             {#if line.buildStatus.lastSuccess && line.buildStatus.lastSuccess.date}
-                                            <td class="left green marked"><a href="https://github.com/{line.buildStatus.repository}/tree/{line.buildStatus.lastSuccess.projectSha}"><code>{line.buildStatus.lastSuccess.projectSha}</code></a></td>
+                                            <td class="left green marked">{#if line.buildStatus.lastSuccess.projectSha}<a href="https://github.com/{line.buildStatus.repository}/tree/{line.buildStatus.lastSuccess.projectSha}"><code>{line.buildStatus.lastSuccess.projectSha}</code></a>{#else}unknown{/if}</td>
                                             {/if}
                                             {#if line.buildStatus.firstFailure && line.buildStatus.firstFailure.date}
-                                            <td class="left red marked"><a href="https://github.com/{line.buildStatus.repository}/tree/{line.buildStatus.firstFailure.projectSha}"><code>{line.buildStatus.firstFailure.projectSha}</code></a></td>
+                                            <td class="left red marked">{#if line.buildStatus.firstFailure.projectSha}<a href="https://github.com/{line.buildStatus.repository}/tree/{line.buildStatus.firstFailure.projectSha}"><code>{line.buildStatus.firstFailure.projectSha}</code></a>{#else}unknown{/if}</td>
                                             {/if}
                                             {#if line.buildStatus.lastSuccess && line.buildStatus.lastSuccess.date && line.buildStatus.firstFailure && line.buildStatus.firstFailure.date}
-                                            <td>
-                                                {#if line.buildStatus.lastSuccess.projectSha != line.buildStatus.firstFailure.projectSha}
-                                                <a href="https://github.com/{line.buildStatus.repository}/compare/{line.buildStatus.lastSuccess.projectSha}...{line.buildStatus.firstFailure.projectSha}">Compare</a>
-                                                {#else}
-                                                &nbsp;
-                                                {/if}
-                                            </td>
+                                            <td>{#if line.buildStatus.lastSuccess.projectSha && line.buildStatus.firstFailure.projectSha}<a href="https://github.com/{line.buildStatus.repository}/compare/{line.buildStatus.lastSuccess.projectSha}...{line.buildStatus.firstFailure.projectSha}">Compare</a>{/if}</td>
+                                            {/if}
                                             {/if}
                                         </tr>
                                         {/if}
