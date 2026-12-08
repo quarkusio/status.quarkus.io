@@ -1,23 +1,96 @@
-.ui.main-menu .item {
-	font-size: 20px;
+/*
+ * The look of quarkus.io (see the theme of quarkusio/quarkusio.github.io) on top of Fomantic UI.
+ */
+:root {
+	/* the Quarkus palette */
+	--quarkus-blue: #4695EB;
+	--quarkus-dark-blue: #0D1C2C;
+	--quarkus-red: #FF004A;
+	--quarkus-green: #6AB443;
+	--quarkus-orange: #F18F01;
+
+	--font-family: 'Open Sans', Arial, sans-serif;
+	--main-text-color: #121212;
+	--link-color: #1259A5;
+	--link-color-hover: #CC0000;
+	--nav-background-color: #000000;
+	--nav-text-color: #FFFFFF;
+
+	/* what the colors mean here */
+	--status-failure-color: var(--quarkus-red);
+	--status-success-color: var(--quarkus-green);
+	--status-warning-color: var(--quarkus-orange);
+}
+
+/* the selectors Fomantic sets its font on */
+body, h1, h2, h3, h4, h5,
+.ui.menu, .ui.header, .ui.message .header, .ui.button {
+	font-family: var(--font-family);
+}
+
+body {
+	color: var(--main-text-color);
+}
+
+a {
+	color: var(--link-color);
+}
+
+a:hover {
+	color: var(--link-color-hover);
+}
+
+/* as specific as Fomantic's colored icons */
+i.red.icon.icon.icon.icon {
+	color: var(--status-failure-color);
+}
+
+i.green.icon.icon.icon.icon {
+	color: var(--status-success-color);
+}
+
+i.orange.icon.icon.icon.icon {
+	color: var(--status-warning-color);
+}
+
+.ui.table td.marked.red.left {
+	box-shadow: .2em 0 0 0 var(--status-failure-color) inset;
+}
+
+.ui.table td.marked.green.left {
+	box-shadow: .2em 0 0 0 var(--status-success-color) inset;
+}
+
+/* the header of quarkus.io: black, with uppercase links in the regular weight */
+.ui.inverted.main-menu {
+	background-color: var(--nav-background-color);
+}
+
+.ui.main-menu .header.item {
+	padding: 1em;
+	color: var(--nav-text-color);
+	font-size: 1.1rem;
+	font-weight: 400;
+	text-transform: uppercase;
+}
+
+.ui.main-menu .header.item:before {
+	display: none;
+}
+
+.ui.main-menu .header.item:first-child {
+	padding: 1em 1.5em 1em 0.5em;
+	font-size: 1.6rem;
+	font-weight: 300;
+	letter-spacing: 0.1em;
+}
+
+.ui.main-menu .header.item:hover {
+	color: var(--quarkus-blue);
 }
 
 .ui.main-menu img {
-	border-right: 1px solid darkgrey;
-	padding-right: 10px;
-	margin-right: 15px !important;
-}
-
-.ui.main-menu .item:first-child {
-	padding: 1em 1em 1em 0.5em;
-}
-
-.ui.main-menu .item {
-	padding: 1em;
-}
-
-.ui.main-menu .item a {
-	color: white;
+	margin-right: 10px !important;
 }
 
 .main-content {
