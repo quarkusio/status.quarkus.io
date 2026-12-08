@@ -1,5 +1,6 @@
 package io.quarkus.status;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
@@ -11,6 +12,8 @@ import java.util.TreeSet;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.quarkus.scheduler.Scheduled;
 import io.quarkus.status.github.GitHubService;
@@ -61,9 +64,29 @@ public class StatusService {
 
     private volatile Status status;
 
-    @Scheduled(every = "10m")
+    @ConfigProperty(name = "status.refresh-interval")
+    Duration refreshInterval;
+
+    @Scheduled(every = "${status.refresh-interval}")
     public void updateStatus() throws Exception {
         status = buildStatus();
+    }
+
+    /**
+     * @return the refresh interval in words, e.g. "10 minutes"
+     */
+    public String getRefreshInterval() {
+        if (refreshInterval.toSecondsPart() != 0) {
+            return plural(refreshInterval.toSeconds(), "second");
+        }
+        if (refreshInterval.toMinutesPart() != 0) {
+            return plural(refreshInterval.toMinutes(), "minute");
+        }
+        return plural(refreshInterval.toHours(), "hour");
+    }
+
+    private static String plural(long count, String unit) {
+        return count == 1 ? unit : count + " " + unit + "s";
     }
 
     public Status getStatus() throws Exception {
