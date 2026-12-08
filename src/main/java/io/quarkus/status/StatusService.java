@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,6 +62,9 @@ public class StatusService {
     GitHubService gitHubService;
 
     @Inject
+    HistoryService historyService;
+
+    @Inject
     SuspectPullRequestsService suspectPullRequestsService;
 
     private volatile Status status;
@@ -85,10 +89,13 @@ public class StatusService {
 
     private Status buildStatus() throws Exception {
         Map<String, StatusSection> sections = new LinkedHashMap<>();
+        // some issues are fetched twice, they are equal if they have the same id
+        Set<Issue> allIssues = new LinkedHashSet<>();
 
         Set<StatusLine> mainSectionLines = new TreeSet<>();
         int i = 0;
         for (Issue issue : gitHubService.findIssuesById(QUARKUS_IO_ORG, MAIN_REPOSITORY, MAIN_ISSUES)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, i++);
             mainSectionLines.add(statusLine);
         }
@@ -96,6 +103,7 @@ public class StatusService {
 
         Set<StatusLine> reproducibilityChecksStatusLines = new TreeSet<>();
         for (Issue issue : gitHubService.findIssuesByLabel(QUARKUS_IO_ORG, MAIN_REPOSITORY, REPRODUCIBILITY_CHECKS_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, -1);
             reproducibilityChecksStatusLines.add(statusLine);
         }
@@ -104,19 +112,23 @@ public class StatusService {
 
         Set<StatusLine> platformStatusLines = new TreeSet<>();
         for (Issue issue : gitHubService.findIssuesByLabel(QUARKUS_IO_ORG, MAIN_REPOSITORY, PLATFORM_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, -1);
             platformStatusLines.add(statusLine);
         }
         for (Issue issue : gitHubService.findIssuesByLabel(QUARKUS_IO_ORG, MAIN_REPOSITORY, PLATFORM_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, -1);
             platformStatusLines.add(statusLine);
         }
         int order = 1;
         for (Issue issue : gitHubService.findIssuesByLabel(QUARKIVERSE_ORG, QUARKUS_CXF, PLATFORM_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, order++);
             platformStatusLines.add(statusLine);
         }
         for (Issue issue : gitHubService.findIssuesByLabel(CAMEL_QUARKUS_ORG, CAMEL_QUARKUS_REPOSITORY, PLATFORM_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, order++);
             platformStatusLines.add(statusLine);
         }
@@ -124,6 +136,7 @@ public class StatusService {
 
         Set<StatusLine> quarkiverseStatusLines = new TreeSet<>();
         for (Issue issue : gitHubService.findIssuesByLabel(QUARKIVERSE_ORG, QUARKIVERSE_REPOSITORY, QUARKIVERSE_LABEL)) {
+            allIssues.add(issue);
             StatusLine statusLine = fromIssue(issue, -1);
             quarkiverseStatusLines.add(statusLine);
         }
@@ -134,7 +147,7 @@ public class StatusService {
         sections.put(Status.PLATFORM_ID, platformSection);
         sections.put(Status.QUARKIVERSE_ID, quarkiverseSection);
 
-        return new Status(sections, LocalDateTime.now());
+        return new Status(sections, historyService.history(allIssues), LocalDateTime.now());
     }
 
     private StatusLine fromIssue(Issue issue, int order) {

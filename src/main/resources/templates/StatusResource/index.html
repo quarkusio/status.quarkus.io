@@ -8,6 +8,31 @@
 					<p>Updated {inject:prettyTime.format(status.updated)} (refreshed every 10 minutes).</p>
 				</div>
 			</div>
+			{#let history=status.history}
+			<div class="ui segment history">
+				<h4 class="ui header">
+					CI jobs over the last {history.days.size} days
+					<span class="history-legend"><span class="history-key history-failing"></span>failing <span class="history-key history-passing"></span>passing{#if history.hasUnknown} <span class="history-key history-unknown"></span>unknown{/if}</span>
+				</h4>
+				{! Colors are in CSS classes and geometry in SVG attributes: x is in percents so that the chart stretches with the page !}
+				<svg class="history-chart" width="100%" height="{history.height}" role="img" aria-labelledby="history-desc">
+					<desc id="history-desc">Stacked bars of the number of CI jobs that failed and passed each day. Hover a bar for its numbers.</desc>
+					<text class="history-max" x="0" y="{history.maxY}" dy="-4">{history.max} jobs{#if history.hasUnknown}, loading the history…{/if}</text>
+					<line class="history-axis" x1="0" x2="100%" y1="{history.axisY}" y2="{history.axisY}"/>
+					{#for bar in history.bars}
+					<g class="history-bar">
+						<title>{bar.day.date}: {bar.day.failing} failing, {bar.day.passing} passing{#if bar.day.unknown}, {bar.day.unknown} unknown{/if}</title>
+						{#for segment in bar.segments}
+						<rect class="history-{segment.kind}" x="{bar.x}%" y="{segment.y}" width="{bar.width}%" height="{segment.height}"/>
+						{/for}
+					</g>
+					{/for}
+					{#for tick in history.ticks}
+					<text class="history-tick" x="{tick.x}%" y="{history.tickY}" text-anchor="middle">{tick.label}</text>
+					{/for}
+				</svg>
+			</div>
+			{/let}
 			{#for section in status.sections}
 			<a name="{section.key}"></a>
 			<table class="ui celled striped table">

@@ -1,0 +1,19 @@
+query FindIssueEvents {
+  node(id: "{id}") {
+    ... on Issue {
+      createdAt
+      state
+      timelineItems(last: 100, since: "{since}", itemTypes: [CLOSED_EVENT, REOPENED_EVENT]) {
+        nodes {
+          __typename
+          ... on ClosedEvent {
+            createdAt
+          }
+          ... on ReopenedEvent {
+            createdAt
+          }
+        }
+      }
+    }
+  }
+}
