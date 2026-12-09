@@ -6,7 +6,7 @@ import java.util.Map;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
 @RegisterForReflection
-public record Status(Map<String, StatusSection> sections, LocalDateTime updated) {
+public record Status(Map<String, StatusSection> sections, History history, LocalDateTime updated) {
 
     public static final String MAIN_ID = "main";
     public static final String REPRODUCIBILITY_CHECKS_ID = "reproducibility";

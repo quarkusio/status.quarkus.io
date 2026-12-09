@@ -137,3 +137,53 @@ g-emoji[alias=heavy_multiplication_x] {
 .details-full-report h4 {
   font-size: 1.1em;
 }
+
+/* History chart, with the Fomantic UI red and green used for failures and successes elsewhere */
+.history-chart {
+	display: block;
+	overflow: visible;
+}
+
+.history-failing {
+	fill: #db2828;
+	background-color: #db2828;
+}
+
+.history-passing {
+	fill: #21ba45;
+	background-color: #21ba45;
+}
+
+.history-unknown {
+	fill: #dcddde;
+	background-color: #dcddde;
+}
+
+.history-bar:hover rect {
+	opacity: 0.75;
+}
+
+.history-axis {
+	stroke: rgba(34, 36, 38, 0.15);
+}
+
+.history-max,
+.history-tick {
+	fill: rgba(0, 0, 0, 0.6);
+	font-size: 0.85em;
+}
+
+.history-legend {
+	float: right;
+	font-size: 0.85em;
+	font-weight: normal;
+	color: rgba(0, 0, 0, 0.6);
+}
+
+.history-key {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin: 0 0.3em 0 0.8em;
+	vertical-align: baseline;
+}

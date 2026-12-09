@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -204,6 +205,33 @@ public class GitHubService {
     }
 
     /**
+     * Only one issue at a time: when asked for several issues, GitHub returns timelines that are months old, or empty.
+     *
+     * @param issueId the GraphQL id of the issue
+     * @return when the issue was created and its closed and reopened events since the given date, or empty if the issue
+     *         doesn't exist anymore
+     */
+    public Optional<IssueEvents> findIssueEvents(String issueId, Instant since) throws Exception {
+        String query = Templates.findIssueEvents(issueId, since.toString()).render();
+        Response response = graphQLClient.executeSync(query);
+        handleErrors(response);
+
+        JsonValue issueValue = response.getData().get("node");
+        if (issueValue == null || issueValue.getValueType() != JsonValue.ValueType.OBJECT) {
+            return Optional.empty();
+        }
+        JsonObject issueJson = issueValue.asJsonObject();
+        List<IssueEvent> events = new ArrayList<>();
+        for (JsonValue eventValue : issueJson.getJsonObject("timelineItems").getJsonArray("nodes")) {
+            JsonObject event = eventValue.asJsonObject();
+            events.add(new IssueEvent(Instant.parse(event.getString("createdAt")),
+                    "ReopenedEvent".equals(event.getString("__typename"))));
+        }
+        return Optional.of(new IssueEvents(Instant.parse(issueJson.getString("createdAt")),
+                "OPEN".equals(issueJson.getString("state")), events));
+    }
+
+    /**
      * Finds the pull requests merged between base (excluded) and head (included).
      * <p>
      * We walk back the first-parent chain from head to base, so that we only visit the commits that landed on the
@@ -349,6 +377,11 @@ public class GitHubService {
          * Returns the labels stats for given repository and main label
          */
         public static native TemplateInstance labelsStats(String owner, String repo, String label, int count, String cursor);
+
+        /**
+         * Returns when the issue was created, its state, and its closed and reopened events since the given date
+         */
+        public static native TemplateInstance findIssueEvents(String id, String since);
 
         /**
          * Returns head and its first parents, nested, with their associated pull requests
