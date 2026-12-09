@@ -3,7 +3,7 @@
 	{#body}
 		<div class="ui main container">
 			<div class="ui icon message">
-				<i class="small sync icon"></i>
+				<i class="small sync icon" aria-hidden="true"></i>
 				<div class="content">
 					<p>Updated {inject:prettyTime.format(status.updated)} (refreshed every 10 minutes).</p>
 				</div>
@@ -16,9 +16,9 @@
 						<th class="fourteen wide">{section.value.name}</th>
 						<th class="two wide center aligned">
 							{#if section.value.failure}
-								<i class="red icon exclamation circle large"></i>
+								<i class="red icon exclamation circle large" role="img" aria-label="Some jobs are failing"></i>
 							{#else}
-								<i class="green icon check circle large"></i>
+								<i class="green icon check circle large" role="img" aria-label="No jobs are failing"></i>
 							{/if}
 						</th>
 					</tr>
@@ -128,11 +128,11 @@
 						</td>
 						<td class="center aligned">
 							{#if line.failure}
-								<i class="red icon exclamation circle large"></i>
+								<i class="red icon exclamation circle large" role="img" aria-label="Failing"></i>
 							{#else if line.warning}
-								<i class="orange icon attention circle large" title="Data looks stale"></i>
+								<i class="orange icon attention circle large" role="img" aria-label="Data looks stale" title="Data looks stale"></i>
 							{#else}
-								<i class="green icon check circle large"></i>
+								<i class="green icon check circle large" role="img" aria-label="Passing"></i>
 							{/if}
 						</td>
 					</tr>
