@@ -23,6 +23,7 @@
         <formatter-plugin.version>2.29.0</formatter-plugin.version>
         <impsort-plugin.version>1.13.0</impsort-plugin.version>
         <assertj.version>3.27.7</assertj.version>
+        <jsoup.version>1.24.1</jsoup.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -95,6 +96,12 @@
         <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
