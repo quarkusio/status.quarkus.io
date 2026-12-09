@@ -1,0 +1,21 @@
+query FindFirstParentChain {
+  repository(owner: "{owner}", name: "{repo}") {
+    object(oid: "{head}") {
+      ...commitFields
+      {#for i in depth}... on Commit \{ parents(first: 1) \{ nodes \{ ...commitFields {/for}
+      {#for i in depth}\} \} \} {/for}
+    }
+  }
+}
+
+fragment commitFields on Commit {
+  oid
+  associatedPullRequests(first: 5) {
+    nodes {
+      number
+      title
+      url
+      merged
+    }
+  }
+}

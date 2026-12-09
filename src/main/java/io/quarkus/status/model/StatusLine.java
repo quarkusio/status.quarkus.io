@@ -2,6 +2,7 @@ package io.quarkus.status.model;
 
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -14,7 +15,8 @@ public record StatusLine(String name,
         FailureMessage failureMessage,
         StatusCode statusCode,
         int order,
-        BuildStatus buildStatus) implements Comparable<StatusLine> {
+        BuildStatus buildStatus,
+        List<SuspectPullRequests> suspectPullRequests) implements Comparable<StatusLine> {
 
     public boolean isFailure() {
         return statusCode == StatusCode.FAILURE;
@@ -53,6 +55,24 @@ public record StatusLine(String name,
     @RegisterForReflection
     public record BuildStatus(Instant updatedAt, boolean failure, String repository, Long runId,
             String quarkusSha, String projectSha, BuildState firstFailure, BuildState lastFailure, BuildState lastSuccess) {
+
+        public boolean quarkusUnchanged() {
+            return isKnown(lastSuccess) && isKnown(firstFailure)
+                    && isSameCommit(lastSuccess.quarkusSha(), firstFailure.quarkusSha());
+        }
+
+        public boolean projectUnchanged() {
+            return isKnown(lastSuccess) && isKnown(firstFailure)
+                    && isSameCommit(lastSuccess.projectSha(), firstFailure.projectSha());
+        }
+
+        private static boolean isSameCommit(String sha1, String sha2) {
+            return sha1 != null && !sha1.isBlank() && sha1.equals(sha2);
+        }
+
+        private static boolean isKnown(BuildState state) {
+            return state != null && state.date() != null;
+        }
     }
 
     @RegisterForReflection

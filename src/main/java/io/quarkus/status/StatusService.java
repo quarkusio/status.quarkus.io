@@ -19,6 +19,7 @@ import io.quarkus.status.model.Status;
 import io.quarkus.status.model.StatusCode;
 import io.quarkus.status.model.StatusLine;
 import io.quarkus.status.model.StatusSection;
+import io.quarkus.status.model.SuspectPullRequests;
 
 @ApplicationScoped
 public class StatusService {
@@ -58,6 +59,9 @@ public class StatusService {
 
     @Inject
     GitHubService gitHubService;
+
+    @Inject
+    SuspectPullRequestsService suspectPullRequestsService;
 
     private volatile Status status;
 
@@ -134,13 +138,19 @@ public class StatusService {
     }
 
     private StatusLine fromIssue(Issue issue, int order) {
+        // only look for the culprits while the build is red
+        List<SuspectPullRequests> suspectPullRequests = issue.isOpen()
+                ? suspectPullRequestsService.find(issue.buildStatus())
+                : List.of();
+
         return new StatusLine(
                 issue.title(),
                 issue.url(),
                 issue.failureMessage(),
                 determineStatusCode(issue),
                 order,
-                issue.buildStatus());
+                issue.buildStatus(),
+                suspectPullRequests);
     }
 
     private static StatusCode determineStatusCode(Issue issue) {
