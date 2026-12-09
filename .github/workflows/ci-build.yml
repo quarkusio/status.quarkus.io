@@ -34,4 +34,23 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - name: Build with Maven
+        env:
+          # the tests read the status of the CI jobs from GitHub
+          STATUS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: export LANG=en_US && mvn -B clean install -Dno-format
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install JDK 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build and test the native executable
+        env:
+          # the tests read the status of the CI jobs from GitHub
+          STATUS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: export LANG=en_US && mvn -B clean verify -Dnative -Dquarkus.native.container-build=true -Dno-format
