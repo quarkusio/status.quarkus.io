@@ -61,7 +61,7 @@ i.orange.icon.icon.icon.icon {
 	box-shadow: .2em 0 0 0 var(--status-success-color) inset;
 }
 
-/* the header of quarkus.io: black, with uppercase links in the regular weight */
+/* the header of quarkus.io: black, with links in the regular weight */
 .ui.inverted.main-menu {
 	background-color: var(--nav-background-color);
 }
@@ -71,7 +71,6 @@ i.orange.icon.icon.icon.icon {
 	color: var(--nav-text-color);
 	font-size: 1.1rem;
 	font-weight: 400;
-	text-transform: uppercase;
 }
 
 .ui.main-menu .header.item:before {
@@ -82,7 +81,6 @@ i.orange.icon.icon.icon.icon {
 	padding: 1em 1.5em 1em 0.5em;
 	font-size: 1.6rem;
 	font-weight: 300;
-	letter-spacing: 0.1em;
 }
 
 .ui.main-menu .header.item:hover {
