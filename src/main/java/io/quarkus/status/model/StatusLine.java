@@ -9,7 +9,6 @@ import java.util.Objects;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.quarkus.status.github.FailureMessage;
 
-@RegisterForReflection
 public record StatusLine(String name,
         String url,
         FailureMessage failureMessage,
