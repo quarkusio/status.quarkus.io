@@ -20,9 +20,9 @@
 		<a class="header item" href="/#{section.key}">
 			{section.value.name}&nbsp;&nbsp;
 			{#if section.value.failure}
-				<i class="red icon exclamation circle"></i>
+				<i class="red icon exclamation circle" role="img" aria-label="Some jobs are failing"></i>
 			{#else}
-				<i class="green icon check circle"></i>
+				<i class="green icon check circle" role="img" aria-label="No jobs are failing"></i>
 			{/if}
 		</a>
 		{/for}
