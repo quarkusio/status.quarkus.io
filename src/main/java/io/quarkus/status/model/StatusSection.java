@@ -3,9 +3,6 @@ package io.quarkus.status.model;
 import java.util.Objects;
 import java.util.Set;
 
-import io.quarkus.runtime.annotations.RegisterForReflection;
-
-@RegisterForReflection
 public record StatusSection(String name, Set<StatusLine> lines) {
 
     public StatusCode getStatusCode() {

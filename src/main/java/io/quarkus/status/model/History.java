@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.quarkus.status.github.Issue;
 import io.quarkus.status.github.IssueEvent;
 import io.quarkus.status.github.IssueEvents;
@@ -23,7 +22,6 @@ import io.quarkus.status.github.IssueEvents;
  * The geometry is computed here so that the template only has to draw: x is in percents so that the chart stretches
  * with the page, y is in pixels.
  */
-@RegisterForReflection
 public record History(List<Day> days) {
 
     public static final int DAYS = 60;
@@ -41,7 +39,6 @@ public record History(List<Day> days) {
      * @param passing the jobs that didn't fail that day
      * @param unknown the jobs we don't have the events of yet
      */
-    @RegisterForReflection
     public record Day(LocalDate date, int failing, int passing, int unknown) {
 
         public int total() {
@@ -52,18 +49,15 @@ public record History(List<Day> days) {
     /**
      * @param segments stacked from the bottom: passing, failing, unknown
      */
-    @RegisterForReflection
     public record Bar(Day day, String x, String width, List<Segment> segments) {
     }
 
     /**
      * @param kind passing, failing or unknown
      */
-    @RegisterForReflection
     public record Segment(String kind, int y, int height) {
     }
 
-    @RegisterForReflection
     public record Tick(String x, String label) {
     }
 

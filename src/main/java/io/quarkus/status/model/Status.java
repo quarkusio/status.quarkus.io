@@ -3,9 +3,6 @@ package io.quarkus.status.model;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-import io.quarkus.runtime.annotations.RegisterForReflection;
-
-@RegisterForReflection
 public record Status(Map<String, StatusSection> sections, History history, LocalDateTime updated) {
 
     public static final String MAIN_ID = "main";

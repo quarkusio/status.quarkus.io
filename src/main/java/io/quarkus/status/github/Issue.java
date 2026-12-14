@@ -4,11 +4,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.quarkus.status.github.FailureMessage.FailureMessageType;
 import io.quarkus.status.model.StatusLine.BuildStatus;
 
-@RegisterForReflection
 public record Issue(String id,
         int number,
         String title,
