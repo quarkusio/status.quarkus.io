@@ -25,7 +25,7 @@ public class StatusResource {
 
     @CheckedTemplate
     public static class Templates {
-        public static native TemplateInstance index(Status status);
+        public static native TemplateInstance index(Status status, String refreshInterval);
 
         public static native TemplateInstance issues(Status status, Stats stats, boolean isBugs);
 
@@ -35,7 +35,7 @@ public class StatusResource {
     @GET
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance index() throws Exception {
-        return Templates.index(statusService.getStatus());
+        return Templates.index(statusService.getStatus(), statusService.getRefreshInterval());
     }
 
     @GET
